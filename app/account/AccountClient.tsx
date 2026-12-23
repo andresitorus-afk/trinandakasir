@@ -204,24 +204,33 @@ export default function AccountClient() {
       if (orderParam) {
         setOrderChecking(true);
         setNotice(`Memeriksa status pembayaran order ${orderParam}...`);
+        let resolved = false;
         try {
-          for (let i = 0; i < 12; i++) {
+          for (let i = 0; i < 10; i++) {
             const res = await fetch(`/api/license?order_id=${encodeURIComponent(orderParam)}`, { cache: 'no-store' });
             if (res.ok) {
               const j = (await res.json()) as { order?: { status: string; license_key: string | null } };
               if (j.order?.status === 'paid' && j.order.license_key) {
                 setNotice(`Pembayaran berhasil! Kunci lisensi Anda: ${j.order.license_key}`);
+                resolved = true;
                 break;
               }
               if (j.order && j.order.status !== 'pending') {
                 setNotice(`Order ${orderParam} berstatus: ${j.order.status}.`);
+                resolved = true;
                 break;
               }
             }
             await new Promise((r) => setTimeout(r, 2000));
           }
         } catch {
+          resolved = true;
           setNotice(`Order ${orderParam} sedang diproses. Muat ulang halaman ini beberapa saat lagi.`);
+        }
+        if (!resolved) {
+          setNotice(
+            `Pembayaran order ${orderParam} masih menunggu. Setelah selesai, masuk dengan email pembelian untuk melihat lisensi Anda.`,
+          );
         }
         setOrderChecking(false);
         window.history.replaceState(null, '', '/account');

@@ -27,10 +27,10 @@ API: `/api/checkout`, `/api/midtrans/webhook` (verifikasi SHA-512), `/api/licens
 ## 2. Setup Midtrans Sandbox
 
 1. Login [dashboard.sandbox.midtrans.com](https://dashboard.sandbox.midtrans.com) → **Settings → Access Keys** → salin *Client Key* dan *Server Key*.
-2. Isi `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION=false`.
+2. Isi `MIDTRANS_SERVER_KEY` dan `MIDTRANS_IS_PRODUCTION=false` (wajib). `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` opsional: jika diisi, checkout membuka popup Snap; jika kosong, checkout memakai redirect ke halaman Snap hosted.
 3. Setelah deploy ke Vercel, daftarkan **Payment Notification URL**:
    `https://<domain-vercel-anda>/api/midtrans/webhook`
-4. Untuk simulasi pembayaran sandbox, bayar via Snap lalu selesaikan transaksi di [simulator.sandbox.midtrans.com](https://simulator.sandbox.midtrans.com) (atau halaman Snap sandbox). Webhook akan menandai order `paid` dan menerbitkan lisensi; halaman checkout juga melakukan polling status sebagai fallback.
+4. Untuk simulasi pembayaran sandbox, bayar via Snap lalu selesaikan transaksi di [simulator.sandbox.midtrans.com](https://simulator.sandbox.midtrans.com) (atau halaman Snap sandbox). Webhook akan menandai order `paid` dan menerbitkan lisensi; halaman akun juga melakukan polling status (`/api/license?order_id=`) sebagai fallback meski webhook belum didaftarkan.
 
 ## 3. Environment
 
@@ -54,8 +54,17 @@ Verifikasi:
 ```bash
 npx tsx scripts/check.ts        # format kunci, struk, status pembayaran
 node scripts/e2e-mock.mjs       # 20 cek API: webhook SHA-512, lisensi, aktivasi, reset 3x
+node scripts/e2e-real.mjs       # 14 cek end-to-end vs Supabase + Midtrans asli (spawn server di :3102)
+node scripts/e2e-prod.mjs      # 8 cek smoke terhadap deployment produksi (default https://trinandakasir.vercel.app)
 npm run build                   # production build + typecheck
 ```
+
+## Deployment Aktif
+
+- Produksi: **https://trinandakasir.vercel.app** (Vercel project `trinandakasir`, region default, Node 26.x)
+- Supabase project: `hmhrwjmjwtbqzqxfznit` (schema + RLS + grants sudah diterapkan, email auto-confirm aktif)
+- Midtrans: server key sandbox aktif; daftarkan Payment Notification URL `https://trinandakasir.vercel.app/api/midtrans/webhook` di dashboard Midtrans sandbox agar status order real-time tanpa polling.
+- Auto-deploy GitHub → Vercel membutuhkan koneksi login GitHub di akun Vercel (Account Settings → Login Connections → Connect GitHub), lalu `npx vercel git connect`. Tanpa itu, deploy manual dengan `npx vercel --prod --yes`.
 
 ## 5. Deploy ke Vercel
 

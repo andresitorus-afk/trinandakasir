@@ -143,7 +143,8 @@ const main = async () => {
   const ownOrd = await owner.from('orders').select('*').eq('email', email);
   check('RLS owner can read own licenses + orders', ownLic.data?.length === 1 && ownOrd.data?.length === 1, JSON.stringify({ licErr: ownLic.error?.message, ordErr: ownOrd.error?.message, l: ownLic.data?.length, o: ownOrd.data?.length }));
 
-  const stranger = await anon.from('licenses').select('*').eq('email', email);
+  const fresh = createClient(URL_DB, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const stranger = await fresh.from('licenses').select('*').eq('email', email);
   check('RLS anon cannot read licenses', (stranger.data?.length ?? 0) === 0, JSON.stringify(stranger));
 
   // 6. Activation + reset via real auth token
