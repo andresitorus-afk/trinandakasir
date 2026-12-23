@@ -1,0 +1,16 @@
+{
+  "name": "TrinandaKasir — POS Offline-First",
+  "short_name": "TrinandaKasir",
+  "description": "Kasir offline-first untuk Material, Bengkel, dan Apotek.",
+  "start_url": "/products",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf8ff",
+  "theme_color": "#0A192F",
+  "lang": "id",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

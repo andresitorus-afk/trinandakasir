@@ -1,0 +1,79 @@
+# TrinandaKasir
+
+Offline-first POS & B2B license distribution platform untuk **Material**, **Bengkel**, dan **Apotek**. Dibangun dengan Next.js 16 (App Router), Tailwind CSS v4, Supabase (Postgres + Auth), dan Midtrans Snap.
+
+## Fitur
+
+| Area | Route | Isi |
+| :--- | :--- | :--- |
+| Storefront | `/` | Hero + simulasi struk real-time, status offline engine, katalog 3 varian, download matrix, tabel harga |
+| Katalog | `/products` | Perbandingan fitur, download PWA/APK, paket lisensi |
+| Checkout | `/checkout/:planId` | Form order + Midtrans Snap (QRIS, VA, Gerai Retail) + modal kunci lisensi 16 karakter |
+| Portal Pengelola | `/login`, `/account` | Supabase Auth (email + sandi), Quick License Lookup, KPI, manajemen lisensi, QR binding, reset hardware 3x, riwayat faktur, bantuan WhatsApp |
+| Kasir Offline | `/pos/:variant`, `/app/:variant` | Aktivasi SHA-256 hardware lock, login kasir + cash float + PIN 6 digit, slip buka shift 58mm, katalog + konversi satuan, piutang, PPN 11%, quick pay, struk thermal 58/80mm, riwayat transaksi, tutup shift |
+
+API: `/api/checkout`, `/api/midtrans/webhook` (verifikasi SHA-512), `/api/license` (lookup by key / order id + status sync), `/api/license/activate`, `/api/license/reset`.
+
+## 1. Setup Supabase
+
+1. Buat project di [supabase.com](https://supabase.com).
+2. Buka **SQL Editor** → jalankan isi [`supabase/schema.sql`](supabase/schema.sql).
+3. (Opsional) **Authentication → Providers → Email** → nonaktifkan *Confirm email* agar pengguna langsung bisa masuk setelah daftar.
+4. Salin dari **Project Settings → API**:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (hanya server, jangan pernah expose ke browser)
+
+## 2. Setup Midtrans Sandbox
+
+1. Login [dashboard.sandbox.midtrans.com](https://dashboard.sandbox.midtrans.com) → **Settings → Access Keys** → salin *Client Key* dan *Server Key*.
+2. Isi `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION=false`.
+3. Setelah deploy ke Vercel, daftarkan **Payment Notification URL**:
+   `https://<domain-vercel-anda>/api/midtrans/webhook`
+4. Untuk simulasi pembayaran sandbox, bayar via Snap lalu selesaikan transaksi di [simulator.sandbox.midtrans.com](https://simulator.sandbox.midtrans.com) (atau halaman Snap sandbox). Webhook akan menandai order `paid` dan menerbitkan lisensi; halaman checkout juga melakukan polling status sebagai fallback.
+
+## 3. Environment
+
+```bash
+cp .env.example .env.local
+```
+
+Isi semua variabel di `.env.local` (lihat `.env.example`). `NEXT_PUBLIC_SITE_URL` dipakai untuk callback finish Midtrans.
+
+## 4. Jalankan Lokal
+
+```bash
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3000`.
+
+Verifikasi:
+
+```bash
+npx tsx scripts/check.ts        # format kunci, struk, status pembayaran
+node scripts/e2e-mock.mjs       # 20 cek API: webhook SHA-512, lisensi, aktivasi, reset 3x
+npm run build                   # production build + typecheck
+```
+
+## 5. Deploy ke Vercel
+
+1. Push repo ini ke GitHub/GitLab.
+2. Di [vercel.com/new](https://vercel.com/new), import repo (framework terdeteksi otomatis: Next.js).
+3. Tambahkan semua environment variable dari `.env.local` di **Project Settings → Environment Variables** (wajib ada saat build karena variabel `NEXT_PUBLIC_*` di-inline).
+4. Deploy. Atau via CLI:
+
+```bash
+npx vercel login
+npx vercel --prod
+```
+
+5. Update `NEXT_PUBLIC_SITE_URL=https://<domain-vercel-anda>` lalu redeploy, dan daftarkan webhook Midtrans ke `/api/midtrans/webhook`.
+
+## Catatan PWA / APK
+
+- Service worker (`public/sw.js`) aktif di production dan menyimpan app shell + aset untuk pemakaian offline. Setelah aktivasi lisensi, kasir berjalan penuh tanpa internet.
+- Tombol **Android (.APK)** mengarah ke `/app/:variant` (PWA installable / WebAPK). Untuk file `.apk` asli, bungkus URL tersebut sebagai TWA dengan PWABuilder atau Bubblewrap.
+- Lisensi mengikat 1 perangkat via SHA-256; aktivasi pertama butuh internet, setelah itu tersimpan lokal di IndexedDB.
+- Footer wajib `--- POS powered by Trinanda ---` tercetak di setiap struk dan slip shift.
