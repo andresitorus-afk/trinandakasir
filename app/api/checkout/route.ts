@@ -48,6 +48,8 @@ export async function POST(req: Request) {
 
     const site = (process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin).replace(/\/$/, '');
     const snap = midtransSnap();
+    (snap as unknown as { httpClient: { http_client: { defaults: { headers: { common: Record<string, string> } } } } })
+      .httpClient.http_client.defaults.headers.common['X-Override-Notification'] = `${site}/api/midtrans/webhook`;
     const tx = await snap.createTransaction({
       transaction_details: { order_id: orderId, gross_amount: plan.price },
       item_details: [

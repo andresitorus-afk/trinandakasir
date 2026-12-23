@@ -55,16 +55,17 @@ Verifikasi:
 npx tsx scripts/check.ts        # format kunci, struk, status pembayaran
 node scripts/e2e-mock.mjs       # 20 cek API: webhook SHA-512, lisensi, aktivasi, reset 3x
 node scripts/e2e-real.mjs       # 14 cek end-to-end vs Supabase + Midtrans asli (spawn server di :3102)
-node scripts/e2e-prod.mjs      # 8 cek smoke terhadap deployment produksi (default https://trinandakasir.vercel.app)
+node scripts/e2e-prod.mjs      # 8 cek smoke terhadap deployment produksi (default https://trinandakasir-app.vercel.app)
 npm run build                   # production build + typecheck
 ```
 
 ## Deployment Aktif
 
-- Produksi: **https://trinandakasir.vercel.app** (Vercel project `trinandakasir`, region default, Node 26.x)
-- Supabase project: `hmhrwjmjwtbqzqxfznit` (schema + RLS + grants sudah diterapkan, email auto-confirm aktif)
-- Midtrans: server key sandbox aktif; daftarkan Payment Notification URL `https://trinandakasir.vercel.app/api/midtrans/webhook` di dashboard Midtrans sandbox agar status order real-time tanpa polling.
-- Auto-deploy GitHub → Vercel membutuhkan koneksi login GitHub di akun Vercel (Account Settings → Login Connections → Connect GitHub), lalu `npx vercel git connect`. Tanpa itu, deploy manual dengan `npx vercel --prod --yes`.
+- Produksi: **https://trinandakasir-app.vercel.app** (Vercel project `trinandakasir-app`, akun `andresitorus-afk`, Node 26.x)
+- Supabase project: `hmhrwjmjwtbqzqxfznit` (schema + RLS + grants sudah diterapkan, email auto-confirm aktif, `site_url` = domain produksi)
+- Midtrans: server key sandbox aktif; setiap transaksi Snap mengirim header `X-Override-Notification: https://trinandakasir-app.vercel.app/api/midtrans/webhook`. Pengiriman webhook dari Midtrans sandbox belum terverifikasi (simulator tidak memicu notifikasi ke endpoint), jadi status pembayaran disinkronkan lewat `GET /api/license?order_id=` (polling di halaman akun) dan endpoint `/api/midtrans/webhook` tetap siap menerima notifikasi asli (setting Notification URL di dashboard Midtrans disarankan untuk produksi).
+- Harga: Bulanan Rp 49.000, Tahunan Rp 490.000, Perpetual Rp 499.000 (`lib/plans.ts`).
+- Auto-deploy GitHub → Vercel membutuhkan koneksi login GitHub di akun Vercel (Account Settings → Login Connections → Connect GitHub), lalu `npx vercel git connect`. Tanpa itu, deploy manual dengan `npx vercel --prod --yes --scope andresitorus-afk`.
 
 ## 5. Deploy ke Vercel
 

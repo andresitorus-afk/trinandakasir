@@ -10,7 +10,7 @@ for (const line of fs.readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
   if (m) env[m[1]] = m[2];
 }
-const APP = process.argv[2] || 'https://trinandakasir.vercel.app';
+const APP = process.argv[2] || 'https://trinandakasir-app.vercel.app';
 const URL_DB = env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVER_KEY = env.MIDTRANS_SERVER_KEY;
 const stamp = Date.now();

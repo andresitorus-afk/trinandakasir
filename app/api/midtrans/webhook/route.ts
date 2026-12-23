@@ -10,6 +10,7 @@ export async function POST(req: Request) {
 
     const n = (await req.json()) as Record<string, string>;
     const { order_id, status_code, gross_amount, signature_key, transaction_status, fraud_status } = n;
+    console.log('[midtrans-webhook]', order_id ?? '-', transaction_status ?? '-');
     if (!order_id || !status_code || !gross_amount || !signature_key) {
       return NextResponse.json({ error: 'Payload tidak lengkap.' }, { status: 400 });
     }
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Webhook error.';
+    console.error('[midtrans-webhook]', message);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

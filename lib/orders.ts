@@ -3,7 +3,7 @@ import type { LicenseRow, OrderRow } from './supabase';
 import { adminDb } from './supabase';
 import { generateLicenseKey } from './license';
 import { getPlan } from './plans';
-import { hasMidtrans, midtransCore } from './midtrans';
+import { hasMidtrans, midtransTransactionStatus } from './midtrans';
 
 export async function fulfillOrder(db: SupabaseClient, order: OrderRow): Promise<OrderRow> {
   if (order.license_key) return order;
@@ -44,10 +44,7 @@ export function isPaidStatus(transactionStatus: string, fraudStatus?: string): b
 export async function syncOrderWithMidtrans(db: SupabaseClient, order: OrderRow): Promise<OrderRow> {
   if (order.status !== 'pending' || !hasMidtrans()) return order;
   try {
-    const status = (await midtransCore().transaction.status(order.order_id)) as {
-      transaction_status?: string;
-      fraud_status?: string;
-    };
+    const status = await midtransTransactionStatus(order.order_id);
     const ts = status.transaction_status ?? '';
     if (isPaidStatus(ts, status.fraud_status)) {
       return fulfillOrder(db, order);
@@ -63,8 +60,9 @@ export async function syncOrderWithMidtrans(db: SupabaseClient, order: OrderRow)
         .maybeSingle();
       if (data) return data as OrderRow;
     }
-  } catch {
+  } catch (e) {
     // ponytail: status sync is best-effort; webhook remains the source of truth
+    console.error('[midtrans-sync]', e instanceof Error ? e.message : e);
   }
   return order;
 }
